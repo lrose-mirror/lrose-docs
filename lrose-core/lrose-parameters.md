@@ -147,9 +147,78 @@ has the line:
 
 The most important TDRP app is `tdrp_gen`.
 
-## Makefile support
+## CMake support
 
-In a standard Makefile, we handle tdrp using the following rules:
+### Apps inside lrose-core
+
+lrose-core builds with CMake. The function `makeTdrpParams()`, defined in
+`codebase/CMakeLists.txt`, generates `Params.cc` and `Params.hh` for an app.
+An app's `CMakeLists.txt` uses it like this (for example
+`codebase/apps/Radx/src/RadxConvert/CMakeLists.txt`):
+
+```
+project (RadxConvert)
+
+set (SRCS
+      Params.cc
+      Args.cc
+      Main.cc
+      RadxConvert.cc
+    )
+
+# generate Params.cc and Params.hh from paramdef.RadxConvert
+makeTdrpParams()
+
+add_executable (RadxConvert ${SRCS})
+
+# make sure tdrp_gen is built first
+add_dependencies(${PROJECT_NAME} tdrp_gen)
+```
+
+The app name comes from `project()`, so the paramdef file must be named
+`paramdef.<app>`. `makeTdrpParams()` adds a custom command that runs
+
+```
+tdrp_gen -c++ -f paramdef.${PROJECT_NAME} -prog ${PROJECT_NAME} -add_ncar_copyright
+```
+
+in the app's source directory, writing `Params.cc` and `Params.hh` there.
+It uses the `tdrp_gen` built in the same build tree
+(`${CMAKE_BINARY_DIR}/codebase/apps/tdrp/src/tdrp_gen/tdrp_gen`), not one
+from the install directory or the `PATH`. The files are regenerated
+whenever `paramdef.<app>` changes.
+
+`makeTdrpSingleton()` does the same, but adds `-singleton`
+(used by TdrpSingleton and Lucid).
+
+### Code outside lrose-core
+
+A project that builds against an installed LROSE cannot use the build-tree
+`tdrp_gen`. Instead, find the installed `tdrp_gen` and add an equivalent
+custom command, for example:
+
+```
+find_program(TDRP_EXECUTABLE tdrp_gen
+             PATHS ${LROSE_PREFIX}/bin /usr/local/lrose/bin)
+
+add_custom_command (
+  OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/Params.hh ${CMAKE_CURRENT_SOURCE_DIR}/Params.cc
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/paramdef.${PROJECT_NAME}
+  COMMAND cd ${CMAKE_CURRENT_SOURCE_DIR} && ${TDRP_EXECUTABLE}
+          -c++
+          -f paramdef.${PROJECT_NAME}
+          -prog ${PROJECT_NAME}
+  COMMENT "Generating Params.hh and Params.cc for ${PROJECT_NAME}"
+)
+```
+
+Then list `Params.cc` in the target's sources.
+
+## Makefile support (make-based projects, legacy lrose-core Makefiles)
+
+lrose-core itself no longer builds with make: its old Makefiles are kept
+as `Makefile.legacy` for comparison builds only, and will be removed.
+For a project that uses plain make, handle tdrp with rules like these:
 
 ```
 Params.hh: Params.cc
@@ -160,35 +229,4 @@ Params.cc: paramdef.appName
 clean_tdrp:
         /bin/rm Params.cc Params.hh
 ```
-
-## cmake support
-
-```
-# Function for creating TDRP Params.cc and Params.hh files
-
-function(makeTdrpParams)
-
-# Add a custom generator for TDRP Params.cc and Params.hh files
-# from their associated paramdef.<app> file
-
-set(TDRP_EXECUTABLE ${CMAKE_INSTALL_PREFIX}/bin/tdrp_gen)
-
-add_custom_command (
-OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/Params.hh ${CMAKE_CURRENT_SOURCE_DIR}/Params.cc
-DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/paramdef.${PROJECT_NAME}
-COMMAND cd ${CMAKE_CURRENT_SOURCE_DIR} && ${TDRP_EXECUTABLE}
--c++
--f paramdef.${PROJECT_NAME}
--prog ${PROJECT_NAME}
--add_ncar_copyright
-COMMENT "Generating/updating Params.hh and Params.cc for ${PROJECT_NAME}"
-)
-
-endFunction()
-
-# add tdrp_gen as a dependency
-
-add_dependencies(${PROJECT_NAME} tdrp_gen)
-```
-
 
