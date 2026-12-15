@@ -216,9 +216,10 @@ Then list `Params.cc` in the target's sources.
 
 ## Makefile support (make-based projects, legacy lrose-core Makefiles)
 
-lrose-core itself no longer builds with make: its old Makefiles are kept
-as `Makefile.legacy` for comparison builds only, and will be removed.
-For a project that uses plain make, handle tdrp with rules like these:
+lrose-core builds with CMake. Its old Makefiles are kept as
+`Makefile.legacy` for a legacy make build, still available as a
+fall-back (`tools/build_lrose_legacy.py` in lrose-core). For a project
+that uses plain make, handle tdrp with rules like these:
 
 ```
 Params.hh: Params.cc

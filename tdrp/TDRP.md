@@ -3778,7 +3778,7 @@ For C modules or multiple classes, add one custom command per module or class, u
 
 #### Makefiles
 
-The Makefile fragments below are for make-based projects. The Makefiles in lrose-core are legacy: they are kept as `Makefile.legacy` for comparison builds only.
+The Makefile fragments below are for make-based projects. lrose-core builds with CMake. Its Makefiles are kept as `Makefile.legacy` for a legacy make build, still available as a fall-back (`tools/build_lrose_legacy.py` in lrose-core).
 
 #### Makefile for single TDRP C module
 
